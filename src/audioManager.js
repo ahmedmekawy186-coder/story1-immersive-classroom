@@ -6,9 +6,12 @@ export class SpatialAudioManager {
   constructor() {
     this.ctx = null;
     this.masterGain = null;
+    this.compressor = null;
+    this.speechBus = null;
+    this.sfxBus = null;
     this.muted = false;
     this.paused = false;
-    this.volume = 0.92;
+    this.volume = 1.0;
     this.currentSource = null;
     this.bufferCache = new Map();
     this.lastClipId = null;
@@ -24,9 +27,27 @@ export class SpatialAudioManager {
     }
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     this.ctx = new AudioCtx();
+
+    // Master output with broadcast-style compressor/limiter for loud, distortion-free Arabic speech
     this.masterGain = this.ctx.createGain();
     this.masterGain.gain.value = this.muted ? 0 : this.volume;
     this.masterGain.connect(this.ctx.destination);
+
+    this.compressor = this.ctx.createDynamicsCompressor();
+    this.compressor.threshold.setValueAtTime(-14, this.ctx.currentTime);
+    this.compressor.knee.setValueAtTime(12, this.ctx.currentTime);
+    this.compressor.ratio.setValueAtTime(4, this.ctx.currentTime);
+    this.compressor.attack.setValueAtTime(0.003, this.ctx.currentTime);
+    this.compressor.release.setValueAtTime(0.16, this.ctx.currentTime);
+    this.compressor.connect(this.masterGain);
+
+    this.speechBus = this.ctx.createGain();
+    this.speechBus.gain.value = 3.2; // +10 dB clarity boost (soft-limited by compressor)
+    this.speechBus.connect(this.compressor);
+
+    this.sfxBus = this.ctx.createGain();
+    this.sfxBus.gain.value = 1.15;
+    this.sfxBus.connect(this.compressor);
   }
 
   updateListener(camera) {
@@ -54,20 +75,28 @@ export class SpatialAudioManager {
     }
   }
 
-  createPanner(worldPos) {
+  createPanner(worldPos, isSpeech = false) {
     const panner = this.ctx.createPanner();
     panner.panningModel = 'HRTF';
-    panner.distanceModel = 'inverse';
-    panner.refDistance = 1.5;
-    panner.maxDistance = 20;
-    panner.rolloffFactor = 1.0;
+    if (isSpeech) {
+      // Preserve clear 3D directional spatialization while keeping full loudness anywhere in the room
+      panner.distanceModel = 'linear';
+      panner.refDistance = 7.0;
+      panner.maxDistance = 24.0;
+      panner.rolloffFactor = 0.2;
+    } else {
+      panner.distanceModel = 'inverse';
+      panner.refDistance = 3.2;
+      panner.maxDistance = 20;
+      panner.rolloffFactor = 0.7;
+    }
     if (worldPos && panner.positionX) {
       const now = this.ctx.currentTime;
       panner.positionX.setValueAtTime(worldPos.x, now);
       panner.positionY.setValueAtTime(worldPos.y, now);
       panner.positionZ.setValueAtTime(worldPos.z, now);
     }
-    panner.connect(this.masterGain);
+    panner.connect(isSpeech ? this.speechBus : this.sfxBus);
     return panner;
   }
 
@@ -140,8 +169,17 @@ export class SpatialAudioManager {
       if (token !== this.activeCallbacks) return;
       const src = this.ctx.createBufferSource();
       src.buffer = buffer;
-      const panner = this.createPanner(this.lastPos);
-      src.connect(panner);
+      // Blend 65% HRTF 3D spatial audio + 35% direct speech clarity so turning away never muffles narration
+      const spatialGain = this.ctx.createGain();
+      spatialGain.gain.value = 0.75;
+      const panner = this.createPanner(this.lastPos, true);
+      src.connect(spatialGain);
+      spatialGain.connect(panner);
+
+      const directGain = this.ctx.createGain();
+      directGain.gain.value = 0.45;
+      src.connect(directGain);
+      directGain.connect(this.speechBus);
       this.currentSource = src;
 
       return await new Promise((resolve) => {
