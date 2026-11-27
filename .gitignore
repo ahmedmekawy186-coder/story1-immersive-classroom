@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.netlify/
+.env
+.env.*
+.batch_raw/
+*.log
+.DS_Store

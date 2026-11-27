@@ -1,0 +1,19 @@
+{
+  "name": "story1-immersive-classroom-webxr",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "vite build",
+    "preview": "vite preview --host"
+  },
+  "dependencies": {
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "@breezystack/lamejs": "^1.2.7",
+    "@google/genai": "^3.6.1",
+    "vite": "^6.0.0"
+  }
+}

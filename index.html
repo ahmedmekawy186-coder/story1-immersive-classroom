@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>القصة الأولى: جاهزية المعمل وتشغيل منظومة العرض — بيئة القصص الرقمية الغامرة</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./src/styles.css" />
+</head>
+<body>
+  <!-- Three.js Canvas Container -->
+  <div id="canvas-container"></div>
+
+  <!-- START / RESEARCH LAUNCH SCREEN -->
+  <div id="start-screen" class="overlay-screen">
+    <div class="start-card">
+      <div class="uni-badge">جامعة عين شمس • كلية التربية النوعية • قسم تكنولوجيا التعليم</div>
+      <h1 class="main-title">القصة الأولى: جاهزية المعمل وتشغيل منظومة العرض</h1>
+      <p class="subtitle">بيئة التعلم القائمة على القصص الرقمية الغامرة لمقرر التدريب الميداني (2) — كفايات <strong>ك 1/1، ك 1/3، ك 4/3</strong></p>
+
+      <div class="student-row">
+        <div class="input-group">
+          <label for="student-id">رمز الطالب (لحماية الخصوصية في سجل الأداء):</label>
+          <input id="student-id" type="text" value="S-001" maxlength="20" placeholder="مثال: S-001" />
+        </div>
+        <div class="input-group">
+          <label for="start-mode">نقطة البدء:</label>
+          <select id="start-mode">
+            <option value="tutorial" selected>المشهد التمهيدي الموحّد (تدريب الأداة) ← ثم القصة الأولى</option>
+            <option value="scene1">المشهد (1) مباشرةً — معاينة سريعة للمشرفين والمحكمين</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="levels-heading">اختر مستوى الانغماس المطلوب تشغيله (من المشروع والأصول ثلاثية الأبعاد نفسها):</div>
+      <div class="levels-grid" id="levels-grid">
+        <button type="button" class="level-card active" data-level="low">
+          <span class="level-icon">🖥️</span>
+          <span class="level-name">المستوى المنخفض</span>
+          <span class="level-en">Low Immersion</span>
+          <span class="level-desc">شاشة حاسب مسطحة • الفأرة ولوحة المفاتيح (WASD) • صوت مكاني عبر سماعات الرأس</span>
+        </button>
+
+        <button type="button" class="level-card" data-level="medium">
+          <span class="level-icon">📱</span>
+          <span class="level-name">المستوى المتوسط</span>
+          <span class="level-en">Medium Immersion</span>
+          <span class="level-desc">شاشة لمس تفاعلية بوضع ملء الشاشة • سحب ولمس مباشر بأزرار كبيرة • صوت مكاني</span>
+        </button>
+
+        <button type="button" class="level-card" data-level="high">
+          <span class="level-icon">🥽</span>
+          <span class="level-name">المستوى المرتفع (VR)</span>
+          <span class="level-en">High Immersion — WebXR</span>
+          <span class="level-desc">نظارة واقع افتراضي 360° • يدان افتراضيتان وعصا تحكم • اهتزاز لمسي ولوحة معصم</span>
+        </button>
+      </div>
+
+      <div id="vr-status-banner" class="vr-status hidden"></div>
+
+      <div class="start-actions">
+        <button id="btn-launch" class="btn-primary-lg" type="button">ابدأ الخبرة القصصية الآن ←</button>
+      </div>
+      <p class="headphones-note">🎧 يُوصى بارتداء سماعات الرأس (Headphones) لتجربة الصوت المكاني ثلاثي الأبعاد عبر المستويات الثلاثة.</p>
+    </div>
+  </div>
+
+  <!-- TOP CONTROL HUD (Active during story) -->
+  <header id="hud-top" class="hud-top hidden">
+    <div class="hud-right">
+      <span id="hud-level-badge" class="badge badge-navy">المستوى المنخفض</span>
+      <span id="hud-scene-label" class="hud-scene-title">المشهد التمهيدي: ركن التهيئة</span>
+      <span id="hud-clock" class="badge badge-clock">🕒 07:15 ص</span>
+    </div>
+    <div class="hud-center">
+      <div class="progress-track" title="التقدم في مشاهد القصة">
+        <div id="hud-progress-fill" class="progress-fill" style="width: 5%"></div>
+      </div>
+      <span id="hud-step-counter" class="step-counter">التمهيدي</span>
+    </div>
+    <div class="hud-left">
+      <button id="btn-help" class="hud-btn btn-help" type="button" title="عرض المهمة الحالية">؟ مساعدة</button>
+      <button id="btn-replay" class="hud-btn" type="button" title="إعادة سماع آخر جملة">🔊 إعادة</button>
+      <button id="btn-pause" class="hud-btn" type="button" title="إيقاف مؤقت">⏸ إيقاف</button>
+      <button id="btn-mute" class="hud-btn" type="button" title="كتم/تشغيل الصوت">🔈</button>
+      <button id="btn-vr-enter" class="hud-btn btn-vr hidden" type="button">🥽 Enter VR</button>
+      <button id="btn-menu" class="hud-btn btn-danger-outline" type="button" title="العودة للقائمة الرئيسة">🏠 القائمة</button>
+    </div>
+  </header>
+
+  <!-- OBJECTIVE BANNER (Top-right subtle task card) -->
+  <aside id="task-banner" class="task-banner hidden">
+    <div class="task-banner-label">المهمة الحالية</div>
+    <div id="task-banner-text" class="task-banner-text">استمع لتوجيه أ. حسن ثم توجه نحو مكتب المعلم.</div>
+  </aside>
+
+  <!-- INTERACTION HINT (Hover / Aim Reticle & Prompt) -->
+  <div id="reticle" class="reticle hidden"></div>
+  <div id="hover-label" class="hover-label hidden"></div>
+
+  <!-- CONTROLS GUIDE PILL (Bottom-right subtle reminder) -->
+  <div id="controls-hint" class="controls-hint hidden"></div>
+
+  <!-- TOUCH / QUICK NAVIGATION BUTTONS (Medium & Easy Navigation Aid) -->
+  <div id="waypoint-bar" class="waypoint-bar hidden">
+    <span class="wp-title">التنقل السريع في الفصل:</span>
+    <div id="waypoint-buttons" class="wp-buttons"></div>
+  </div>
+
+  <!-- CAPTIONS & DIALOGUE BAR (Bottom Center — Accessible High Contrast) -->
+  <div id="captions-box" class="captions-box hidden" role="status" aria-live="polite">
+    <div class="captions-header">
+      <span id="caption-speaker" class="speaker-tag">أ. حسن عبد الرحمن</span>
+      <span id="caption-audio-indicator" class="audio-wave hidden">● صوت مكاني</span>
+    </div>
+    <p id="caption-text" class="caption-text"></p>
+    <div id="caption-actions" class="caption-actions hidden"></div>
+  </div>
+
+  <!-- INTERACTIVE MODAL (Decisions Q1-Q4, Inspection, Display Settings, Phone Reply, Reflection, Help, Pause) -->
+  <div id="modal-backdrop" class="modal-backdrop hidden">
+    <div id="modal-card" class="modal-card">
+      <div class="modal-header">
+        <span id="modal-tag" class="modal-tag">نقطة قرار</span>
+        <h2 id="modal-title" class="modal-title">عنوان النافذة</h2>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+      <div id="modal-footer" class="modal-footer"></div>
+    </div>
+  </div>
+
+  <!-- WHITEBOARD CALIBRATION / LIVE DRAWING 2D/3D INTERACTIVE OVERLAY -->
+  <div id="calibration-overlay" class="calibration-overlay hidden">
+    <div class="calib-frame">
+      <div class="calib-header">
+        <span id="calib-title">معايرة السبورة التفاعلية — المس مركز العلامة المضيئة بدقة</span>
+        <span id="calib-progress" class="badge badge-teal">0 / 4</span>
+      </div>
+      <div class="calib-board-wrap">
+        <canvas id="calib-canvas" width="960" height="540"></canvas>
+      </div>
+      <div id="calib-feedback" class="calib-feedback">انقر أو المس مركز العلامة الوامضة في الركن العلوي الأيمن.</div>
+    </div>
+  </div>
+
+  <!-- SCENE TRANSITION / FLASH-FORWARD / INTRO CARD OVERLAY -->
+  <div id="cinematic-overlay" class="cinematic-overlay hidden">
+    <div class="cinematic-content">
+      <div id="cinematic-kicker" class="cinematic-kicker">الأحد • الساعة 7:15 صباحاً</div>
+      <div id="cinematic-title" class="cinematic-title">مدرسة النور الإعدادية — الفصل الذكي</div>
+      <div id="cinematic-sub" class="cinematic-sub">القصة الأولى: جاهزية المعمل وتشغيل منظومة العرض</div>
+    </div>
+  </div>
+
+  <!-- PAUSE OVERLAY -->
+  <div id="pause-overlay" class="modal-backdrop hidden">
+    <div class="modal-card modal-compact">
+      <div class="modal-header">
+        <span class="modal-tag">إيقاف مؤقت</span>
+        <h2 class="modal-title">الجلسة متوقفة مؤقتاً</h2>
+      </div>
+      <p class="modal-desc">تم إيقاف مؤقت الزمن والصوت مؤقتاً دون فقدان موضعك في القصة.</p>
+      <div class="modal-footer center">
+        <button id="btn-resume" class="btn-primary" type="button">▶ استئناف القصة</button>
+        <button id="btn-restart-scene" class="btn-secondary" type="button">↺ إعادة المشهد الحالي</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
